@@ -11,10 +11,8 @@ node_modules/
 # Netlify link state
 .netlify/
 
-# build output and generated pictures (rebuild with tools/)
+# build output (the generated picture sheets in netlify-site/public/s and /p ARE committed, so Netlify can deploy from git)
 *.zip
-/netlify-site/public/s/
-/netlify-site/public/p/
 raw/
 raw2/
 sraw/

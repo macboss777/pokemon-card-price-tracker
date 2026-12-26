@@ -24,7 +24,7 @@ Live site: https://pokefolio-cards.netlify.app
 
 ## Run it
 
-**Website (Netlify)** — see `netlify-site/README.md`. Needs the picture sheets `netlify-site/public/s/` and `public/p/`, which are **not stored in git** (about 215 MB of generated images); rebuild them with `tools/` (see `tools/README.md`).
+**Website (Netlify)** — see `netlify-site/README.md`. The picture sheets `netlify-site/public/s/` and `public/p/` (about 215 MB of generated images) are stored in git so Netlify can deploy straight from this repository; they can be rebuilt with `tools/` (see `tools/README.md`).
 
 **Local app**
 ```bash
