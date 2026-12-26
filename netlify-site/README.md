@@ -10,9 +10,11 @@ Prices update automatically every night at 00:00 Warsaw time.
 - Node.js (LTS) on your computer (https://nodejs.org)
 
 ## Put the files together
-The card picture sheets are generated files and are **not stored in git** (about 215 MB): `public/s/` (384 files) and `public/p/` (41 files).
-Rebuild them with the scripts in `../tools/` (see `../tools/README.md`), or copy an existing set into `public/s/` and `public/p/`.
-Then run `npm install` once in this folder (installs `@netlify/blobs`). The file `public/s/0.webp` must exist before you deploy.
+The card picture sheets are stored in git (about 215 MB): `public/s/` (384 files) and `public/p/` (41 files). They can be rebuilt with the scripts in `../tools/` (see `../tools/README.md`).
+Run `npm install` once in this folder (installs `@netlify/blobs`).
+
+## Deploy from GitHub (automatic)
+In Netlify: Project configuration → Build & deploy → Continuous deployment → Link repository → GitHub → pick this repository. Set **Base directory** `netlify-site`, **Publish directory** `public`, **Functions directory** `netlify/functions`, and leave the build command empty. Every push to `main` then deploys automatically.
 
 ## Deploy (first time)
 Open a terminal in the `pokefolio` folder and run, one after another:
