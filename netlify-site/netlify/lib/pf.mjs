@@ -55,8 +55,13 @@ export async function updatePrices(log = console.log) {
     });
     log('cards', lang, priced);
   }
-  if (priced < 20000) throw new Error('too few prices (' + priced + ') — keeping the old ones');
   const P = store.prices();
+  // a partial TCGdex outage must not wipe prices: expect about as many as last time
+  // (if the old prices are over 3 days old, accept the lower count so updates cannot stall for good)
+  const prev = await P.get('meta', { type: 'json' });
+  const recent = prev && Date.now() - prev.updated < 3 * 864e5;
+  const min = Math.max(20000, recent ? Math.floor(prev.cards * 0.95) : 0);
+  if (priced < min) throw new Error('too few prices (' + priced + ', need ' + min + ') — keeping the old ones');
   const keys = Object.keys(sets).sort(); let cur = {}, size = 0, n = 0;
   const docs = [];
   const flush = () => { if (Object.keys(cur).length) { docs.push({ s: cur }); n++; cur = {}; size = 0; } };
