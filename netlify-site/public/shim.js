@@ -39,64 +39,8 @@
   const parent = p => p.slice(0, p.lastIndexOf('/'));
   const notify = path => { const s = subs[parent(path)]; if (s) s.forEach(f => f()); };
   const snapDocs = docs => ({ docs: docs.map(d => ({ id: d.id, exists: true, data: () => d.data, metadata: { fromCache: false } })), size: docs.length, empty: !docs.length, metadata: { fromCache: false } });
-  // ---------- prices: saved on this device, downloaded again only when a new day starts in Warsaw ----------
-  const PRICES = 'pf-prices-v1';
-  let lastTry = 0;
-  async function prices() {
-    let c = null, saved = null;
-    try { c = await caches.open(PRICES); const m = await c.match('/api/prices'); if (m) saved = await m.json(); } catch (e) {}
-    const today = new Date().toLocaleDateString('sv', { timeZone: 'Europe/Warsaw' });
-    const forced = Date.now() - (+localStorage.getItem('pf-force') || 0) < 15 * 60e3;   // admin just pressed "Update prices now"
-    if (saved && !forced) {
-      if (saved.docs.meta.asOf === today) return saved;
-      if (Date.now() - lastTry < 9 * 60e3) return saved;          // server not finished yet: ask again later
-    }
-    lastTry = Date.now();
-    try {
-      const r = await fetch('/api/prices', { cache: 'no-store', credentials: 'same-origin' });
-      if (!r.ok) throw new Error(r.statusText);
-      const d = await r.json();
-      if (c && d.docs && d.docs.meta) await c.put('/api/prices', new Response(JSON.stringify(d))).catch(() => {});   // replaces the old copy
-      return d;
-    } catch (e) { if (saved) return saved; throw e; }
-  }
-
-  // ---------- pictures: download every sheet once and keep it on this device ----------
-  const PICS = 'pf-pics-v1';
-  async function pictureList() {
-    const [cat, seal] = await Promise.all(['catalog.json', 'sealed.json'].map(f => fetch(f).then(r => r.json())));
-    const urls = new Set();
-    const add = (dir, v) => { const m = typeof v === 'string' && /^(\d+):\d+$/.exec(v); if (m) urls.add('/' + dir + '/' + m[1] + '.webp'); };
-    cat.cards.forEach(k => k.forEach(v => add('s', v)));
-    seal.items.forEach(x => add('p', x[8]));
-    return [...urls];
-  }
-  async function savePictures() {
-    if (!window.caches || (navigator.connection && navigator.connection.saveData)) return;
-    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-    const c = await caches.open(PICS), have = new Set((await c.keys()).map(r => new URL(r.url).pathname));
-    const all = await pictureList(), todo = all.filter(u => !have.has(u));
-    if (!todo.length) return;
-    const box = document.createElement('div');
-    box.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:60;background:#161b24;border:1px solid #283142;border-radius:10px;padding:8px 12px;font:13px ui-sans-serif,system-ui,sans-serif;color:#8a96a8;pointer-events:none';
-    document.body.append(box);
-    let next = 0, done = all.length - todo.length, fails = 0;
-    const show = () => { box.textContent = 'Saving pictures on this device: ' + done + ' of ' + all.length; };
-    show();
-    await Promise.all([0, 1, 2].map(async () => {
-      while (next < todo.length && fails < 5) {
-        const u = todo[next++];
-        try { const r = await fetch(u); if (r.status !== 200) throw new Error(r.status); await c.put(u, r); done++; fails = 0; show(); }
-        catch (e) { fails++; }
-      }
-    }));
-    box.textContent = done === all.length ? 'All pictures are saved on this device' : 'Saved ' + done + ' of ' + all.length + ' pictures — the rest next time';
-    setTimeout(() => box.remove(), 6000);
-  }
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
-
   async function fetchColl(path) {
-    if (path === 'prices') { const r = await prices(); return Object.entries(r.docs || {}).map(([id, data]) => ({ id, data })); }
+    if (path === 'prices') { const r = await api('prices'); return Object.entries(r.docs || {}).map(([id, data]) => ({ id, data })); }
     return (await api('db?kind=coll&path=' + encodeURIComponent(path))).docs;
   }
   function docRef(path) {
@@ -137,5 +81,5 @@
       return null;
     },
   };
-  window.PF_READY = me().then(u => { if (u) { document.documentElement.classList.add('pf-in'); window.PF_USER = u; setTimeout(() => savePictures().catch(() => {}), 3000); } return u; });
+  window.PF_READY = me().then(u => { if (u) { document.documentElement.classList.add('pf-in'); window.PF_USER = u; } return u; });
 })();
