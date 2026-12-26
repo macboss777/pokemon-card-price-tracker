@@ -124,6 +124,7 @@ tr{transition:background-color .15s ease}tbody tr:hover{background:#ffffff08}
 @media(max-width:700px){.sheet{grid-template-columns:1fr}.sheet .sp{max-width:210px;margin:auto}.lgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
 .x{background:none;border:0;color:var(--muted)}.empty{color:var(--muted);text-align:center;padding:30px}
 @media(max-width:600px){.res{grid-template-columns:1fr}.tile{width:70px}}
+#dropzone{display:flex;flex-wrap:wrap;align-items:center;gap:10px;border:2px dashed var(--line);border-radius:12px;padding:14px;margin:0 0 10px;color:var(--muted);cursor:pointer}#dropzone.over,#dropzone:focus-within{border-color:var(--accent)}
 </style>
 </head>
 <body>
@@ -143,7 +144,7 @@ tr{transition:background-color .15s ease}tbody tr:hover{background:#ffffff08}
       <button class="primary" id="go" title="Ask Claude to search the web — use this for cards that are not in the list below">Search the web</button>
       <button type="button" id="livecam" title="See your camera live and match the card as you hold it up" hidden>📹 Live camera</button><button type="button" id="pick" title="Choose a photo from your library or files — the menu also offers Take Photo">🖼 Photo library</button>
     </form>
-    <input type="file" id="file" accept="image/*" hidden>
+    <label id="dropzone">🖼 Drop a card picture here, or choose one <input type="file" id="file" accept="image/*"></label>
     <div class="muted" id="camhint" style="font-size:12px;margin:-2px 0 10px">📹 <b>Live camera</b> shows your camera and matches the card as you hold it up. 🖼 <b>Photo library</b> picks a photo — or, on a phone, take a new one from the menu. You can also drop or paste (Ctrl/Cmd+V) a card image anywhere on the page.</div>
     <input type="file" id="rowfile" accept="image/*" hidden>
     <div class="pops" id="pops"><span class="muted" style="font-size:12px;align-self:center">Popular:</span><button type="button" onclick="popChip('Charizard')">Charizard</button><button type="button" onclick="popChip('Pikachu')">Pikachu</button><button type="button" onclick="popChip('Mewtwo')">Mewtwo</button><button type="button" onclick="popChip('Umbreon')">Umbreon</button><button type="button" onclick="popChip('Rayquaza')">Rayquaza</button><button type="button" onclick="popChip('Eevee')">Eevee</button><button type="button" onclick="popChip('Mew')">Mew</button><button type="button" onclick="popChip('Gengar')">Gengar</button><button type="button" onclick="popChip('Lugia')">Lugia</button><button type="button" onclick="popChip('Lucario')">Lucario</button></div>
@@ -1127,5 +1128,6 @@ $('#csv').onclick=async()=>{
   try{await navigator.clipboard.writeText(txt);$('#rmsg').textContent='CSV copied — paste into Excel or Google Sheets.'}catch{$('#rmsg').textContent='Could not copy.'}
 };
 </script>
+<script src="ai.js"></script>
 </body>
 </html>

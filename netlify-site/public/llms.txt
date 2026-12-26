@@ -1,0 +1,22 @@
+# Pokéfolio: notes for AI agents
+
+A Pokémon card price tracker: search, portfolio, trade analyzer, sealed products, card identification by picture.
+
+## Start
+On the first screen, click "Continue as guest" (no account; data stays in this browser) or log in.
+
+## Clicking
+Every control has an accessible name. Card tiles carry data-card-id (for example en:base1:4).
+"Open <card>" shows details; "Add 1 to portfolio: <card>" adds it.
+
+## Pictures
+Upload to the file input "Card picture to identify" (input#file), or drop / paste an image anywhere on the page.
+The most similar cards appear in a "Find your card" window.
+
+## Script API (after the start screen)
+    await pokefolio.search('charizard 4/102')            // [{id, name, set, number, variant, priceUSD}]
+    await pokefolio.add('en:base1:4', { qty: 2 })        // true when saved
+    await pokefolio.portfolio()                          // what you own
+    await pokefolio.identify(fileOrBlobOrDataUrl)        // similar cards, best first
+
+Picture matches are suggestions: check set and number before adding.
