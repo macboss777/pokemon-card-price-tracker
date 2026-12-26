@@ -1,0 +1,14 @@
+name: Nightly price backup
+on:
+  schedule:            # UTC; both times are after 00:00 Warsaw, winter and summer
+    - cron: '37 23 * * *'
+    - cron: '37 1 * * *'   # second try if the first was too early or failed
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tools/backup_prices.sh
