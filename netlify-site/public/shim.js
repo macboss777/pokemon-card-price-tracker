@@ -3,7 +3,7 @@
   const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
   async function api(path, opts) {
     opts = opts || {};
-    const r = await fetch('/api/' + path, { method: opts.method || 'GET', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-pf': '1' }, body: opts.body ? JSON.stringify(opts.body) : undefined });
+    const r = await fetch('/api/' + path, { method: opts.method || 'GET', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-pf': '1' }, body: opts.body ? JSON.stringify(opts.body) : undefined, cache: opts.cache || 'default' });
     let d = null; try { d = await r.json(); } catch (e) {}
     if (!r.ok) { const e = new Error((d && d.error) || r.statusText); e.code = (d && d.code) || 'http_' + r.status; e.status = r.status; throw e; }
     return d;
@@ -43,10 +43,11 @@
   // ---------- document store, same shape as the claude db API the page uses ----------
   const subs = {};                                   // collection path -> Set of refresh functions
   const parent = p => p.slice(0, p.lastIndexOf('/'));
-  const notify = path => { const s = subs[parent(path)]; if (s) s.forEach(f => f()); };
+  const timers = {};
+  const notify = path => { const k = parent(path); clearTimeout(timers[k]); timers[k] = setTimeout(() => (subs[k] || []).forEach(f => f()), 300); };
   const snapDocs = docs => ({ docs: docs.map(d => ({ id: d.id, exists: true, data: () => d.data, metadata: { fromCache: false } })), size: docs.length, empty: !docs.length, metadata: { fromCache: false } });
   async function fetchColl(path) {
-    if (path === 'prices') { const r = await api('prices'); return Object.entries(r.docs || {}).map(([id, data]) => ({ id, data })); }
+    if (path === 'prices') { const r = await api('prices', { cache: window.PF.fresh ? 'reload' : 'default' }); window.PF.fresh = false; return Object.entries(r.docs || {}).map(([id, data]) => ({ id, data })); }
     return (await api('db?kind=coll&path=' + encodeURIComponent(path))).docs;
   }
   function docRef(path) {

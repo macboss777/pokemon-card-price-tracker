@@ -263,6 +263,40 @@ const safeUrl=u=>/^https:\/\//.test(u||'')?u:null;
 let pendingImg=null,rowTarget=null,sample=null,db=null,uid=null,holdings=[],hist=[],histDoc=null,col=null,found=[];
 const state={ready:false};
 
+// ---------- portfolio follows the daily prices ----------
+// Only price, priceAt and history are ever written here: cards, quantities and what you paid stay as they are.
+let holdLoaded=false,histLoaded=false,syncing=false,syncAgain=false;
+function marketPrice(h){
+  if(!PRD||!PRD.meta||!h.cid)return null;          // only real daily prices, never the older ones bundled with the page
+  let p=null;
+  if(h.cid.startsWith('sealed:')){const a=PRD.sealed&&PRD.sealed.s&&PRD.sealed.s[h.cid.slice(7)];if(a)p=a[0]??a[1]??a[2]}
+  else{
+    const i=h.cid.indexOf(':'),j=h.cid.lastIndexOf(':'),set=h.cid.slice(0,i)+'|'+h.cid.slice(i+1,j),num=h.cid.slice(j+1);
+    for(const id in PRD){const m=/^p\d+$/.test(id)&&PRD[id].s&&PRD[id].s[set];if(m&&m[num]){p=m[num][0];break}}
+  }
+  return p>0?p:null;
+}
+async function syncPrices(){
+  if(syncing){syncAgain=true;return}
+  if(!col||!holdLoaded||!histLoaded)return;          // the value history must be loaded before a point is added to it
+  syncing=true;let total=0,wrote=0;
+  try{
+    do{
+      syncAgain=false;wrote=0;
+      // graded cards and prices you typed yourself are left alone
+      const todo=holdings.filter(h=>!h.manual&&!h.graded).map(h=>[h,marketPrice(h)]).filter(([h,p])=>p!=null&&p!==h.price);
+      for(const [h,p] of todo){
+        const now=Date.now(),patch={price:p,priceAt:now,history:[...(h.history||[]),[now,p]].slice(-120)};
+        try{await col.doc(h.id).update(patch)}catch(e){continue}          // e.g. deleted meanwhile
+        const cur=holdings.find(x=>x.id===h.id);if(cur)Object.assign(cur,patch);
+        wrote++;total++;
+      }
+    }while(syncAgain&&wrote);
+    if(total){await snapshot();renderP()}
+  }catch(e){console.warn('price update of the portfolio failed',e)}
+  finally{syncing=false}
+}
+
 // ---------- boot ----------
 (async()=>{
   try{
@@ -277,9 +311,11 @@ const state={ready:false};
   if($('#pfupd'))$('#pfupd').onclick=async e=>{e.preventDefault();try{await PF.api('admin/update',{method:'POST',body:{}});toast('Price update started — reload in a few minutes')}catch(err){toast('Could not start: '+err.message)}};
   col=db.collection('data/users/'+uid); histDoc=db.doc('data/users/'+uid+'/hist');
   const t=setTimeout(()=>{$('#rmsg').textContent='Still loading your portfolio…'},10000);
-  col.onSnapshot(s=>{clearTimeout(t);holdings=s.docs.filter(d=>d.id!=='hist'&&d.data()&&d.data().name).map(d=>({id:d.id,...d.data()}));OWN={};holdings.forEach(h=>{if(h.cid)OWN[h.cid]=(OWN[h.cid]||0)+h.qty});renderP();if(CAT&&NH){localSearch(true);drawLib()}},e=>{clearTimeout(t);$('#rmsg').textContent='Could not load portfolio ('+e.code+')'});
-  histDoc.onSnapshot(s=>{hist=(s.exists&&s.data().points)||[];renderP()},()=>{});
+  col.onSnapshot(s=>{clearTimeout(t);holdings=s.docs.filter(d=>d.id!=='hist'&&d.data()&&d.data().name).map(d=>({id:d.id,...d.data()}));OWN={};holdings.forEach(h=>{if(h.cid)OWN[h.cid]=(OWN[h.cid]||0)+h.qty});renderP();if(CAT&&NH){localSearch(true);drawLib()}holdLoaded=true;syncPrices()},e=>{clearTimeout(t);$('#rmsg').textContent='Could not load portfolio ('+e.code+')'});
+  histDoc.onSnapshot(s=>{hist=(s.exists&&s.data().points)||[];renderP();histLoaded=true;syncPrices()},()=>{});
   loadPrices();loadPopular();
+  // a page left open picks up the new day's prices
+  if(window.PF)setInterval(()=>{const today=new Date().toLocaleDateString('sv',{timeZone:'Europe/Warsaw'});if(!PRD||!PRD.meta||PRD.meta.asOf!==today)loadPrices()},10*60e3);
   tcol=db.collection('data/users/'+uid+'/lists/trades');
   tcol.onSnapshot(sn=>{SAVED=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.updated||0)-(a.updated||0));fillSaved()},()=>{});
   if(!sample)$('#msg').textContent='Price search is not available in this view.';
@@ -311,7 +347,7 @@ let PRD=null;
 function updSnap(){const age=Math.floor((Date.now()-new Date(CAT.asOf+'T12:00:00'))/864e5);SNAP=`Prices: TCGplayer / Cardmarket, updated ${CAT.asOf}${age>2?' ('+age+' days old)':''}`}
 function loadPrices(){
   if(!db)return;
-  db.collection('prices').get().then(sn=>{PRD={};sn.docs.forEach(d=>{PRD[d.id]=d.data()});applyPrices()}).catch(()=>{});
+  return db.collection('prices').get().then(sn=>{PRD={};sn.docs.forEach(d=>{PRD[d.id]=d.data()});applyPrices()}).catch(()=>{});
 }
 function applyPrices(){
   if(!PRD)return;
@@ -322,6 +358,7 @@ function applyPrices(){
     if(NH){localSearch(true);drawLib()}
   }
   if(SEAL){const sm=(PRD.sealed&&PRD.sealed.s)||{};SEAL.items.forEach(x=>{const a=sm[x[1]];if(a){x[4]=a[0];x[5]=a[1];x[6]=a[2];x[7]=a[3]}});if(PRD.meta&&PRD.meta.asOf)SEAL.asOf=PRD.meta.asOf;if(NS)drawSealed()}
+  syncPrices();
 }
 function initLib(){
   BYSET=CAT.sets.map(()=>[]);
@@ -559,7 +596,7 @@ function renderP(){
     return `<tr><td><div class="cc">${h.img?pic(h.img,'thumb'):`<div class="thumb" style="background:hsl(${hue(h.name+h.set)},45%,32%)"></div>`}<div><b>${esc(h.name)}</b><div class="muted" style="font-size:12px"><span class="flag">${esc((h.language||'EN').slice(0,2).toUpperCase())}</span>${esc(h.set)} ${h.number?'#'+esc(h.number):''} · ${esc(h.condition)}${h.priceAt?' · '+new Date(h.priceAt).toLocaleDateString():''}</div><button class="cam" data-cam="${h.id}">📷 ${h.img&&!/^\d+:\d+$/.test(h.img)?'change photo':'add photo'}</button> <a class="cam" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(ebay([h.name,h.number].filter(Boolean).join(' ')+(h.language==='Japanese'?' Japanese':''),true,{sealed:!!h.sealed}))}">eBay ↗</a></div></div></td>
     <td><input type="number" min="1" value="${h.qty}" data-id="${h.id}" data-f="qty"></td>
     <td><input type="number" min="0" step="0.01" value="${h.buy}" data-id="${h.id}" data-f="buy"></td>
-    <td><input type="number" min="0" step="0.01" value="${h.price??''}" placeholder="—" data-id="${h.id}" data-f="price"></td>
+    <td><input type="number" min="0" step="0.01" value="${h.price??''}" placeholder="—" data-id="${h.id}" data-f="price">${h.manual?'<div class="muted" style="font-size:11px" title="Empty the box to follow the market price again">set by you</div>':''}</td>
     <td class="${cls(x.pct)}">${pct(x.pct)}</td><td>${spark(h)}</td>
     <td>${money(val)}</td><td class="${cls(g)}">${g==null?'—':(g>=0?'+':'−')+money(Math.abs(g))}<div style="font-size:11px">${pct(g!=null&&cost?g/cost*100:null)}</div></td>
     <td><button class="x" data-del="${h.id}">✕</button></td></tr>`}).join('')}</tbody></table>`;
@@ -573,8 +610,8 @@ async function edit(i){
   const h=holdings.find(x=>x.id===i.dataset.id);if(!h)return;const f=i.dataset.f,v=num(i.value);if(v==null&&f!=='price')return;
   const patch={};
   if(f==='qty')patch.qty=Math.max(1,Math.round(v));else if(f==='buy')patch.buy=v;
-  else if(v!=null){patch.price=v;patch.priceAt=Date.now();patch.history=[...(h.history||[]),[Date.now(),v]].slice(-40)}
-  await col.doc(h.id).update(patch);await snapshot();
+  else if(v!=null){patch.price=v;patch.manual=true;patch.priceAt=Date.now();patch.history=[...(h.history||[]),[Date.now(),v]].slice(-120)}else patch.manual=false;
+  await col.doc(h.id).update(patch);await snapshot();if(patch.manual===false){h.manual=false;await syncPrices()}
 }
 function drawChart(){
   const box=$('#chart'),data=hist.filter(p=>!PR||p[0]>=Date.now()-PR*DAY);
@@ -1062,7 +1099,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCam()});
 
 // ---------- refresh all holdings in one web search ----------
 $('#refresh').onclick=async e=>{
-  if(!sample||!holdings.length)return;const b=e.target;b.disabled=true;const m=$('#rmsg');m.className='msg';
+  if(!holdings.length)return;const b=e.target,m=$('#rmsg');m.className='msg';
+  if(!sample){
+    if(!window.PF)return;b.disabled=true;m.textContent='Checking for new prices…';
+    PF.fresh=true;await loadPrices();await syncPrices();b.disabled=false;
+    m.textContent=PRD&&PRD.meta?'Your portfolio uses the prices from '+PRD.meta.asOf+'.':'Could not load prices — try again later.';return;
+  }
+  b.disabled=true;
   try{
     for(let s=0;s<holdings.length;s+=10){
       const batch=holdings.slice(s,s+10);m.textContent=`Searching current prices (${Math.min(s+10,holdings.length)}/${holdings.length})… may take up to a minute.`;
