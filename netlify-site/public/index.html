@@ -273,12 +273,13 @@ const state={ready:false};
   if(!db||!uid){$('#blocked').hidden=false;$('#who').textContent='Not signed in';return}
   $('#who').innerHTML='Signed in as <b>'+esc(uid)+'</b> · <a href="#" id="pflogout" style="color:var(--accent)">Log out</a>'+((window.PF&&PF.me()&&PF.me().admin)?' · <a href="#" id="pfupd" style="color:var(--accent)" title="Download the latest prices now (takes a few minutes)">Update prices now</a>':'');
   $('#pflogout').onclick=e=>{e.preventDefault();PF.logout()};
-  if($('#pfupd'))$('#pfupd').onclick=async e=>{e.preventDefault();try{await PF.api('admin/update',{method:'POST',body:{}});toast('Price update started — reload in a few minutes')}catch(err){toast('Could not start: '+err.message)}};
+  if($('#pfupd'))$('#pfupd').onclick=async e=>{e.preventDefault();try{await PF.api('admin/update',{method:'POST',body:{}});localStorage.setItem('pf-force',Date.now());toast('Price update started — reload in a few minutes')}catch(err){toast('Could not start: '+err.message)}};
   col=db.collection('data/users/'+uid); histDoc=db.doc('data/users/'+uid+'/hist');
   const t=setTimeout(()=>{$('#rmsg').textContent='Still loading your portfolio…'},10000);
   col.onSnapshot(s=>{clearTimeout(t);holdings=s.docs.filter(d=>d.id!=='hist'&&d.data()&&d.data().name).map(d=>({id:d.id,...d.data()}));OWN={};holdings.forEach(h=>{if(h.cid)OWN[h.cid]=(OWN[h.cid]||0)+h.qty});renderP();if(CAT&&NH){localSearch(true);drawLib()}},e=>{clearTimeout(t);$('#rmsg').textContent='Could not load portfolio ('+e.code+')'});
   histDoc.onSnapshot(s=>{hist=(s.exists&&s.data().points)||[];renderP()},()=>{});
   loadPrices();loadPopular();
+  if(window.PF)setInterval(loadPrices,10*60e3); // a page left open picks up the new day's prices
   tcol=db.collection('data/users/'+uid+'/lists/trades');
   tcol.onSnapshot(sn=>{SAVED=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.updated||0)-(a.updated||0));fillSaved()},()=>{});
   if(!sample)$('#msg').textContent='Price search is not available in this view.';
@@ -310,7 +311,7 @@ let PRD=null;
 function updSnap(){const age=Math.floor((Date.now()-new Date(CAT.asOf+'T12:00:00'))/864e5);SNAP=`Prices: TCGplayer / Cardmarket, updated ${CAT.asOf}${age>2?' ('+age+' days old)':''}`}
 function loadPrices(){
   if(!db)return;
-  db.collection('prices').get().then(sn=>{PRD={};sn.docs.forEach(d=>{PRD[d.id]=d.data()});applyPrices()}).catch(()=>{});
+  db.collection('prices').get().then(sn=>{const n={};sn.docs.forEach(d=>{n[d.id]=d.data()});if(PRD&&PRD.meta&&n.meta&&PRD.meta.updated===n.meta.updated)return;PRD=n;applyPrices()}).catch(()=>{});
 }
 function applyPrices(){
   if(!PRD)return;
