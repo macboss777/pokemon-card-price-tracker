@@ -248,7 +248,7 @@ function offersHTML(r){
   <div class="carousel" id="car">${o.map(i=>`<a class="offer" href="${esc(i.url)}" target="_blank" rel="noopener sponsored">${i.image?`<img src="${esc(i.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<div class="noimg"></div>'}<span class="ot">${esc(i.title)}</span><span class="om">${i.buyNow?'Buy Now':'Auction'}${i.country?' · '+esc(i.country):''}${i.condition?' · '+esc(i.condition):''}</span><span class="os">${i.top?'★ Top Rated · ':''}${i.pct!=null?i.pct.toFixed(1)+'% positive':'trusted seller'}${i.score?' ('+fmtK(i.score)+')':''}</span><span class="op"><span><b>${money(i.price,i.currency)}</b><small>${i.ship==null?'+ shipping':i.ship>0?'+ '+money(i.ship,i.currency)+' shipping':'free shipping'}</small></span>${logo}</span></a>`).join('')}</div>`;
 }
 async function loadEbayRaw(q,kind){
-  if(!(window.PF&&PF.api))return;const box=$('#ebraw');if(!box)return;box.innerHTML='<span class="muted">Checking eBay…</span>';
+  if(!(window.PF&&PF.api))return;const box=$('#ebraw');if(!box)return;if(PF.guest){box.innerHTML='<span class="muted">Log in to check live eBay offers — the eBay links above work for guests.</span>';return}box.innerHTML='<span class="muted">Checking eBay…</span>';
   try{
     const r=await PF.api('ebay?q='+encodeURIComponent(q)+(kind==='sealed'?'&kind=sealed':''));if(!$('#ebraw'))return;
     if(!r.configured){box.innerHTML='<span class="muted">Live eBay offers are not switched on for this site yet — the eBay links above and the marketplaces below show current listings.</span>';return}
@@ -271,7 +271,8 @@ const state={ready:false};
     if(!sample)document.body.classList.add('noai');
   }catch(e){}
   if(!db||!uid){$('#blocked').hidden=false;$('#who').textContent='Not signed in';return}
-  $('#who').innerHTML='Signed in as <b>'+esc(uid)+'</b> · <a href="#" id="pflogout" style="color:var(--accent)">Log out</a>'+((window.PF&&PF.me()&&PF.me().admin)?' · <a href="#" id="pfupd" style="color:var(--accent)" title="Download the latest prices now (takes a few minutes)">Update prices now</a>':'');
+  const guest=!!(window.PF&&PF.guest);
+  $('#who').innerHTML=(guest?'<b>Guest</b> · saved on this device':'Signed in as <b>'+esc(uid)+'</b>')+' · <a href="#" id="pflogout" style="color:var(--accent)">'+(guest?'Log in':'Log out')+'</a>'+((window.PF&&PF.me()&&PF.me().admin)?' · <a href="#" id="pfupd" style="color:var(--accent)" title="Download the latest prices now (takes a few minutes)">Update prices now</a>':'');
   $('#pflogout').onclick=e=>{e.preventDefault();PF.logout()};
   if($('#pfupd'))$('#pfupd').onclick=async e=>{e.preventDefault();try{await PF.api('admin/update',{method:'POST',body:{}});toast('Price update started — reload in a few minutes')}catch(err){toast('Could not start: '+err.message)}};
   col=db.collection('data/users/'+uid); histDoc=db.doc('data/users/'+uid+'/hist');
@@ -703,10 +704,10 @@ function relTier(i,first){
 }
 const rankCmp=first=>(a,b)=>{const ta=relTier(a,first),tb=relTier(b,first);return ta!==tb?tb-ta:(popScore(b)+usageOf(CAT.cards[b]))-(popScore(a)+usageOf(CAT.cards[a]))};
 function trackPop(key){
-  if(!window.PF||!PF.api||seenPop.has(key))return;seenPop.add(key);USAGE[key]=(USAGE[key]||0)+1;POPC.length=0;
+  if(!window.PF||!PF.api||PF.guest||seenPop.has(key))return;seenPop.add(key);USAGE[key]=(USAGE[key]||0)+1;POPC.length=0;
   PF.api('popular',{method:'POST',body:{key}}).catch(()=>{});
 }
-function loadPopular(){if(window.PF&&PF.api)PF.api('popular').then(d=>{USAGE=d.counts||{};POPC.length=0}).catch(()=>{})}
+function loadPopular(){if(window.PF&&PF.api&&!PF.guest)PF.api('popular').then(d=>{USAGE=d.counts||{};POPC.length=0}).catch(()=>{})}
 $('#didyou').addEventListener('click',e=>{const b=e.target.closest('button[data-q]');if(b)popChip(b.dataset.q)});
 function popChip(q){$('#q').value=q;$('#q').dispatchEvent(new Event('input'));$('#q').focus()}
 
