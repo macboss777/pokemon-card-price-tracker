@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pokéfolio — card prices & portfolio</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot"></span>Pokéfolio</div>
+  <nav>
+    <button data-tab="search" class="on">Search</button>
+    <button data-tab="portfolio">Portfolio <span id="pcount" class="badge"></span></button>
+  </nav>
+  <div id="status" class="status"></div>
+</header>
+
+<main>
+  <section id="tab-search">
+    <form id="sform" class="bar">
+      <input id="q" type="search" placeholder="Search any card — Charizard, ピカチュウ, Umbreon VMAX…" autocomplete="off">
+      <select id="lang"></select>
+      <button class="primary">Search</button>
+      <button type="button" id="browse">Browse sets</button>
+    </form>
+    <div id="setbar" class="bar" hidden>
+      <select id="setlang"></select>
+      <select id="setsel"><option>Loading sets…</option></select>
+      <button type="button" id="dlset">Save set pictures to disk</button>
+    </div>
+    <div id="msg" class="msg"></div>
+    <div id="grid" class="grid"></div>
+    <div class="center"><button id="more" hidden>Load more</button></div>
+  </section>
+
+  <section id="tab-portfolio" hidden>
+    <div class="tiles" id="tiles"></div>
+    <div class="panel">
+      <div class="panel-h"><h2>Portfolio value</h2><div class="seg" id="range"><button data-r="7">7D</button><button data-r="30">30D</button><button data-r="0" class="on">All</button></div></div>
+      <div id="chart" class="chart"></div>
+      <div class="legend"><span><i style="background:var(--accent)"></i>Market value</span><span><i style="background:var(--muted)"></i>Amount paid</span></div>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><h2>Holdings</h2>
+        <div><span id="upd" class="muted"></span> <button id="refresh">Refresh prices</button> <button id="csv">Export CSV</button></div></div>
+      <div id="holdings"></div>
+    </div>
+  </section>
+</main>
+
+<div id="modal" class="modal" hidden><div class="sheet" id="sheet"></div></div>
+<script src="app.js"></script>
+</body>
+</html>

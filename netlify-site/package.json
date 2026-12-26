@@ -1,0 +1,8 @@
+{
+  "name": "pokefolio-netlify",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pokéfolio — Pokémon card prices, portfolio and trade analyzer with its own accounts (Netlify)",
+  "type": "module",
+  "dependencies": { "@netlify/blobs": "^8.1.0" }
+}

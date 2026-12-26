@@ -1,0 +1,26 @@
+# secrets / local config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# installed packages
+node_modules/
+
+# Netlify link state
+.netlify/
+
+# build output and generated pictures (rebuild with tools/)
+*.zip
+/netlify-site/public/s/
+/netlify-site/public/p/
+raw/
+raw2/
+sraw/
+out/
+data/
+
+# editor / OS
+.DS_Store
+*.log

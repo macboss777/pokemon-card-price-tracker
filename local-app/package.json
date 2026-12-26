@@ -1,0 +1,7 @@
+{
+  "name": "pokefolio",
+  "version": "1.0.0",
+  "description": "Pokémon card price tracker + portfolio (EN/JP and more) with eBay price reference",
+  "scripts": { "start": "node server.js", "demo": "MOCK=1 node server.js" },
+  "engines": { "node": ">=18" }
+}
