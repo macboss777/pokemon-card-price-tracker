@@ -3,8 +3,6 @@
 Pokémon card price tracker with a collection portfolio, trade analyzer, sealed products and card scanning.
 Covers English, Japanese and 10 more languages (about 40,000 cards with pictures, 3,000+ sealed products).
 
-Live site: https://pokefolio-cards.netlify.app
-
 ## What is in here
 
 | Folder | What it is |
@@ -29,7 +27,7 @@ Live site: https://pokefolio-cards.netlify.app
 **Local app**
 ```bash
 cd local-app
-node server.js          # http://localhost:3000   (MOCK=1 node server.js for demo data)
+node server.js          # runs on port 3000     (MOCK=1 node server.js for demo data)
 ```
 Optional keys go in `local-app/.env` (copy `.env.example`). Never commit `.env`.
 
